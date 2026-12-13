@@ -1,15 +1,29 @@
 const ADMIN_PASS = "mysecret123";
 let adminUnlocked = false;
+let secretBuffer = "";
 
-// Secret trigger: Press Ctrl + Shift + A (or Cmd + Shift + A on Mac)
+// Secret trigger 1: Press Ctrl + Shift + L (or Cmd + Shift + L on Mac)
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "a") {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
     e.preventDefault();
     promptAdminLogin();
+    return;
+  }
+
+  // Secret trigger 2: Just type the word "admin" anywhere on your keyboard!
+  if (e.key && e.key.length === 1) {
+    secretBuffer += e.key.toLowerCase();
+    if (secretBuffer.length > 10) {
+      secretBuffer = secretBuffer.slice(-10);
+    }
+    if (secretBuffer.endsWith("admin")) {
+      secretBuffer = "";
+      promptAdminLogin();
+    }
   }
 });
 
-// Optional secret URL trigger: add #admin to the end of your website link
+// Secret trigger 3: Add #admin to the end of your website URL
 window.addEventListener("load", () => {
   if (window.location.hash === "#admin") {
     promptAdminLogin();
