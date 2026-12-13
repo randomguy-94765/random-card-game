@@ -8,6 +8,10 @@
 </head>
 <body>
 
+  <!-- Live Global Announcement Banner -->
+  <div id="global-announcement" style="display: none; position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #ffca3a; border: 4px solid #111111; border-radius: 14px; padding: 10px 22px; box-shadow: 5px 5px 0px #111111; z-index: 90; font-weight: 700; font-size: 17px; text-align: center;">
+  </div>
+
   <aside class="sidebar">
     <nav class="nav-tabs">
       <div class="nav-tab active" id="tab-market" onclick="switchTab('market')">market</div>
@@ -30,10 +34,12 @@
   </aside>
 
   <main class="main-area">
+    <!-- Market View -->
     <section class="view-section active" id="view-market">
       <div class="market-grid" id="market-grid"></div>
     </section>
 
+    <!-- Cards Collection View -->
     <section class="view-section" id="view-cards">
       <div class="cards-header">
         <div>
@@ -45,6 +51,7 @@
       <div id="cards-container"></div>
     </section>
 
+    <!-- Play Mini-Game View -->
     <section class="view-section" id="view-play">
       <div class="play-box">
         <div class="play-top">
@@ -98,9 +105,10 @@
       </div>
     </div>
   </div>
+
   <!-- Hidden Admin Panel Modal -->
   <div class="modal-overlay" id="admin-modal" onclick="closeAdminModal()">
-    <div class="sell-box" onclick="event.stopPropagation()" style="max-width: 420px;">
+    <div class="sell-box" onclick="event.stopPropagation()" style="max-width: 450px; width: 92vw;">
       <h2 style="font-size: 26px;">admin panel</h2>
       <p style="font-size: 13px; color: #555555;">secret dev controls</p>
 
@@ -112,15 +120,19 @@
       </div>
 
       <div style="width: 100%; display: flex; gap: 8px; margin-top: 6px;">
-        <select id="admin-card-select" style="flex: 1; padding: 8px; border: 3px solid #111111; border-radius: 10px; font-weight: 700;">
-          <option value="c15">cotton candy (chroma)</option>
-          <option value="c20">pure void (chroma)</option>
-          <option value="e5">shadow (epic)</option>
-          <option value="e4">lightning (rare)</option>
-          <option value="c5">bubblegum (epic)</option>
-          <option value="c10">golden honey (epic)</option>
-        </select>
-        <button class="buy-qty-btn" onclick="adminGiveSingleCard()">spawn</button>
+        <select id="admin-card-select" style="flex: 1; padding: 8px; border: 3px solid #111111; border-radius: 10px; font-weight: 700;"></select>
+        <button class="buy-qty-btn" onclick="adminGiveSingleCard()">spawn me</button>
+      </div>
+
+      <div style="width: 100%; display: flex; gap: 8px;">
+        <button class="buy-qty-btn" style="width: 100%; background: #caffbf;" onclick="adminGiftCardToEveryone()">
+          gift selected card to everyone!
+        </button>
+      </div>
+
+      <div style="width: 100%; display: flex; gap: 8px; margin-top: 4px;">
+        <input id="admin-announce-input" type="text" placeholder="type announcement..." style="flex: 1; padding: 8px 12px; border: 3px solid #111111; border-radius: 10px; font-weight: 700;" />
+        <button class="buy-qty-btn" style="background: #ffadad;" onclick="adminSendAnnouncement()">post</button>
       </div>
 
       <div style="display: flex; gap: 10px; margin-top: 8px;">
@@ -135,12 +147,5 @@
   <script src="save.js"></script>
   <script src="script.js"></script>
   <script src="admin.js"></script>
-</body>
-</html>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="save.js"></script>
-  <script src="script.js"></script>
 </body>
 </html>

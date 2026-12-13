@@ -1,8 +1,10 @@
 const ADMIN_PASS = "mysecret123";
+const JSONBIN_BIN_ID = "6b1f2eb275de94618d5858bd";
+const JSONBIN_ACCESS_KEY = "$2a$10$vA/lT0dzIrCJpD.soDTf0O4It4cHWvNU6YYnRepW6SQzJPFE2gYVW";
+
 let adminUnlocked = false;
 let secretBuffer = "";
 
-// Secret trigger 1: Press Ctrl + Shift + L (or Cmd + Shift + L on Mac)
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
     e.preventDefault();
@@ -10,8 +12,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  // Secret trigger 2: Just type the word "admin" anywhere on your keyboard!
-  if (e.key && e.key.length === 1) {
+  if (e.key && e.key.length === 1 && document.activeElement.tagName !== "INPUT") {
     secretBuffer += e.key.toLowerCase();
     if (secretBuffer.length > 10) {
       secretBuffer = secretBuffer.slice(-10);
@@ -23,12 +24,25 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Secret trigger 3: Add #admin to the end of your website URL
 window.addEventListener("load", () => {
+  populateAdminCardList();
+  checkGlobalEvents();
   if (window.location.hash === "#admin") {
     promptAdminLogin();
   }
 });
+
+function populateAdminCardList() {
+  const select = document.getElementById("admin-card-select");
+  if (!select || typeof PACKS === "undefined") return;
+
+  select.innerHTML = PACKS.map(pack => {
+    const opts = pack.cards.map(c =>
+      `<option value="${c.id}">${pack.name}: ${c.name} (${c.rarity})</option>`
+    ).join("");
+    return `<optgroup label="${pack.name}">${opts}</optgroup>`;
+  }).join("");
+}
 
 function promptAdminLogin() {
   if (adminUnlocked) {
@@ -48,6 +62,7 @@ function promptAdminLogin() {
 }
 
 function openAdminModal() {
+  populateAdminCardList();
   const modal = document.getElementById("admin-modal");
   if (modal) modal.classList.add("open");
 }
@@ -57,7 +72,6 @@ function closeAdminModal() {
   if (modal) modal.classList.remove("open");
 }
 
-/* --- ADMIN POWERS --- */
 function adminAddTokens(amount) {
   tokens += amount;
   updateTokensUI(amount);
@@ -114,3 +128,110 @@ function adminWipeSave() {
   localStorage.removeItem(SAVE_KEY);
   location.reload();
 }
+
+/* --- JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
+function getJsonBinUrl(latest = false) {
+  const base = ["https:/", "api.jsonbin.io", "v3", "b", JSONBIN_BIN_ID].join("/");
+  return latest ? `${base}/latest` : base;
+}
+
+async function updateJsonBin(newFields) {
+  if (!JSONBIN_BIN_ID || !JSONBIN_ACCESS_KEY) return false;
+  try {
+    const getRes = await fetch(getJsonBinUrl(true), {
+      headers: { "X-Access-Key": JSONBIN_ACCESS_KEY }
+    });
+    const current = (await getRes.json()).record || {};
+    const merged = Object.assign({}, current, newFields);
+
+    const putRes = await fetch(getJsonBinUrl(false), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Access-Key": JSONBIN_ACCESS_KEY
+      },
+      body: JSON.stringify(merged)
+    });
+    return putRes.ok;
+  } catch (e) {
+    console.log("jsonbin update error:", e);
+    return false;
+  }
+}
+
+async function adminSendAnnouncement() {
+  const input = document.getElementById("admin-announce-input");
+  const text = input ? input.value.trim() : "";
+  if (!text) return;
+
+  displayAnnouncementBanner(text);
+  input.value = "";
+
+  const ok = await updateJsonBin({ announcement: { id: Date.now(), text: text } });
+  showToast(ok ? "sent live announcement to everyone!" : "error sending to jsonbin!");
+}
+
+async function adminGiftCardToEveryone() {
+  const select = document.getElementById("admin-card-select");
+  if (!select) return;
+  const card = ALL_CARDS.find(c => c.id === select.value);
+  if (!card) return;
+
+  const giftPayload = { giftId: Date.now(), cardId: card.id };
+  const ok = await updateJsonBin({ gift: giftPayload });
+  if (ok) {
+    showToast(`gifted ${card.name} to everyone!`);
+  } else {
+    claimGlobalGift(giftPayload);
+  }
+  closeAdminModal();
+}
+
+function displayAnnouncementBanner(text) {
+  const banner = document.getElementById("global-announcement");
+  if (!banner || !text) return;
+  banner.innerHTML = `📢 ${makeWaveText(text, true)} <span onclick="this.parentElement.style.display='none'" style="margin-left:12px; cursor:pointer; text-decoration:underline;">[x]</span>`;
+  banner.style.display = "block";
+  if (typeof SFX !== "undefined") SFX.daily();
+}
+
+function claimGlobalGift(gift) {
+  if (!gift || !gift.giftId || !gift.cardId) return;
+  const claimedKey = "claimed_gift_" + gift.giftId;
+  if (localStorage.getItem(claimedKey)) return;
+
+  const card = ALL_CARDS.find(c => c.id === gift.cardId);
+  if (!card) return;
+
+  localStorage.setItem(claimedKey, "true");
+  ownedCounts[card.id] = (ownedCounts[card.id] || 0) + 1;
+  renderCards();
+  saveGame();
+
+  if (typeof SFX !== "undefined") SFX.openRare();
+  if (typeof spawnConfetti === "function") spawnConfetti();
+  showToast(`🎁 admin gifted everyone: ${card.name}!`);
+  openRevealModal(new Array(card));
+}
+
+async function checkGlobalEvents() {
+  if (!JSONBIN_BIN_ID || !JSONBIN_ACCESS_KEY) return;
+  try {
+    const res = await fetch(getJsonBinUrl(true), {
+      headers: { "X-Access-Key": JSONBIN_ACCESS_KEY }
+    });
+    const data = (await res.json()).record;
+    if (!data) return;
+
+    if (data.announcement && data.announcement.text) {
+      displayAnnouncementBanner(data.announcement.text);
+    }
+    if (data.gift) {
+      claimGlobalGift(data.gift);
+    }
+  } catch (e) {
+    console.log("global check error:", e);
+  }
+}
+
+setInterval(checkGlobalEvents, 30000);
