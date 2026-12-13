@@ -34,14 +34,18 @@ window.addEventListener("load", () => {
 
 function populateAdminCardList() {
   const select = document.getElementById("admin-card-select");
-  if (!select || typeof PACKS === "undefined") return;
+  if (!select) return;
 
-  select.innerHTML = PACKS.map(pack => {
-    const opts = pack.cards.map(c =>
-      `<option value="${c.id}">${pack.name}: ${c.name} (${c.rarity})</option>`
-    ).join("");
-    return `<optgroup label="${pack.name}">${opts}</optgroup>`;
-  }).join("");
+  if (typeof PACKS !== "undefined" && Array.isArray(PACKS)) {
+    select.innerHTML = PACKS.map(pack => {
+      const opts = pack.cards.map(c =>
+        `<option value="${c.id}">${pack.name}: ${c.name} (${c.rarity})</option>`
+      ).join("");
+      return `<optgroup label="${pack.name}">${opts}</optgroup>`;
+    }).join("");
+  } else {
+    select.innerHTML = `<option value="">error: script.js did not load</option>`;
+  }
 }
 
 function promptAdminLogin() {
@@ -135,27 +139,47 @@ function getJsonBinUrl(latest = false) {
   return latest ? `${base}/latest` : base;
 }
 
+function getJsonBinHeaders(includeJsonType = false) {
+  const headers = {};
+  if (includeJsonType) {
+    headers["Content-Type"] = "application/json";
+  }
+  // Automatically supports both Master Keys ($2a$10$ / $2b$10$) and Access Keys
+  headers["X-Access-Key"] = JSONBIN_ACCESS_KEY;
+  headers["X-Master-Key"] = JSONBIN_ACCESS_KEY;
+  return headers;
+}
+
 async function updateJsonBin(newFields) {
-  if (!JSONBIN_BIN_ID || !JSONBIN_ACCESS_KEY) return false;
+  if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) {
+    return { ok: false, reason: "missing bin id" };
+  }
+  if (!JSONBIN_ACCESS_KEY || JSONBIN_ACCESS_KEY.includes("PASTE_")) {
+    return { ok: false, reason: "missing access key" };
+  }
+
   try {
     const getRes = await fetch(getJsonBinUrl(true), {
-      headers: { "X-Access-Key": JSONBIN_ACCESS_KEY }
+      headers: getJsonBinHeaders(false)
     });
+    if (!getRes.ok) {
+      return { ok: false, reason: `read error ${getRes.status}` };
+    }
+
     const current = (await getRes.json()).record || {};
     const merged = Object.assign({}, current, newFields);
 
     const putRes = await fetch(getJsonBinUrl(false), {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Access-Key": JSONBIN_ACCESS_KEY
-      },
+      headers: getJsonBinHeaders(true),
       body: JSON.stringify(merged)
     });
-    return putRes.ok;
+    if (!putRes.ok) {
+      return { ok: false, reason: `write error ${putRes.status}` };
+    }
+    return { ok: true };
   } catch (e) {
-    console.log("jsonbin update error:", e);
-    return false;
+    return { ok: false, reason: "network error" };
   }
 }
 
@@ -167,8 +191,12 @@ async function adminSendAnnouncement() {
   displayAnnouncementBanner(text);
   input.value = "";
 
-  const ok = await updateJsonBin({ announcement: { id: Date.now(), text: text } });
-  showToast(ok ? "sent live announcement to everyone!" : "error sending to jsonbin!");
+  const result = await updateJsonBin({ announcement: { id: Date.now(), text: text } });
+  if (result.ok) {
+    showToast("sent live announcement to everyone!");
+  } else {
+    showToast(`jsonbin failed: ${result.reason}`);
+  }
 }
 
 async function adminGiftCardToEveryone() {
@@ -178,10 +206,11 @@ async function adminGiftCardToEveryone() {
   if (!card) return;
 
   const giftPayload = { giftId: Date.now(), cardId: card.id };
-  const ok = await updateJsonBin({ gift: giftPayload });
-  if (ok) {
+  const result = await updateJsonBin({ gift: giftPayload });
+  if (result.ok) {
     showToast(`gifted ${card.name} to everyone!`);
   } else {
+    showToast(`jsonbin failed (${result.reason}) - spawned locally`);
     claimGlobalGift(giftPayload);
   }
   closeAdminModal();
@@ -190,7 +219,7 @@ async function adminGiftCardToEveryone() {
 function displayAnnouncementBanner(text) {
   const banner = document.getElementById("global-announcement");
   if (!banner || !text) return;
-  banner.innerHTML = `📢 ${makeWaveText(text, true)} <span onclick="this.parentElement.style.display='none'" style="margin-left:12px; cursor:pointer; text-decoration:underline;">[x]</span>`;
+  banner.innerHTML = `${makeWaveText(text, true)} <span onclick="this.parentElement.style.display='none'" style="margin-left:12px; cursor:pointer; text-decoration:underline;">[x]</span>`;
   banner.style.display = "block";
   if (typeof SFX !== "undefined") SFX.daily();
 }
@@ -210,16 +239,19 @@ function claimGlobalGift(gift) {
 
   if (typeof SFX !== "undefined") SFX.openRare();
   if (typeof spawnConfetti === "function") spawnConfetti();
-  showToast(`🎁 admin gifted everyone: ${card.name}!`);
+  showToast(`admin gifted everyone: ${card.name}!`);
   openRevealModal(new Array(card));
 }
 
 async function checkGlobalEvents() {
-  if (!JSONBIN_BIN_ID || !JSONBIN_ACCESS_KEY) return;
+  if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) return;
+  if (!JSONBIN_ACCESS_KEY || JSONBIN_ACCESS_KEY.includes("PASTE_")) return;
+
   try {
     const res = await fetch(getJsonBinUrl(true), {
-      headers: { "X-Access-Key": JSONBIN_ACCESS_KEY }
+      headers: getJsonBinHeaders(false)
     });
+    if (!res.ok) return;
     const data = (await res.json()).record;
     if (!data) return;
 
