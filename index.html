@@ -98,6 +98,45 @@
       </div>
     </div>
   </div>
+  <!-- Hidden Admin Panel Modal -->
+  <div class="modal-overlay" id="admin-modal" onclick="closeAdminModal()">
+    <div class="sell-box" onclick="event.stopPropagation()" style="max-width: 420px;">
+      <h2 style="font-size: 26px;">admin panel</h2>
+      <p style="font-size: 13px; color: #555555;">secret dev controls</p>
+
+      <div class="buy-options">
+        <button class="buy-qty-btn" onclick="adminAddTokens(500)">+500 tokens</button>
+        <button class="buy-qty-btn" onclick="adminAddTokens(5000)">+5,000 tokens</button>
+        <button class="buy-qty-btn" style="background: #ffc6ff;" onclick="adminUnlockAllCards()">unlock all cards</button>
+        <button class="buy-qty-btn" style="background: #b8f2e6;" onclick="adminResetDaily()">reset daily</button>
+      </div>
+
+      <div style="width: 100%; display: flex; gap: 8px; margin-top: 6px;">
+        <select id="admin-card-select" style="flex: 1; padding: 8px; border: 3px solid #111111; border-radius: 10px; font-weight: 700;">
+          <option value="c15">cotton candy (chroma)</option>
+          <option value="c20">pure void (chroma)</option>
+          <option value="e5">shadow (epic)</option>
+          <option value="e4">lightning (rare)</option>
+          <option value="c5">bubblegum (epic)</option>
+          <option value="c10">golden honey (epic)</option>
+        </select>
+        <button class="buy-qty-btn" onclick="adminGiveSingleCard()">spawn</button>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 8px;">
+        <button class="modal-btn" style="background: #ffadad; font-size: 14px;" onclick="adminWipeSave()">wipe save</button>
+        <button class="modal-btn cancel-btn" onclick="closeAdminModal()">close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="save.js"></script>
+  <script src="script.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
 
   <div class="toast" id="toast"></div>
 
