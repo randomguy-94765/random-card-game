@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>card pack opener</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <aside class="sidebar">
+    <nav class="nav-tabs">
+      <div class="nav-tab active" id="tab-market" onclick="switchTab('market')">market</div>
+      <div class="nav-tab" id="tab-cards" onclick="switchTab('cards')">cards</div>
+      <div class="nav-tab" id="tab-play" onclick="switchTab('play')">play</div>
+    </nav>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <button class="modal-btn" id="instant-btn" onclick="toggleInstantOpen()" style="width: 100%; font-size: 14px; background: #ffffff;">
+        instant open: off
+      </button>
+      <button class="modal-btn" id="mute-btn" onclick="toggleMute()" style="width: 100%; font-size: 14px; background: #ffffff;">
+        sound: on
+      </button>
+      <div class="coins-box">
+        <div class="coins-label">tokens</div>
+        <div class="coins-amount" id="coin-display">150</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <section class="view-section active" id="view-market">
+      <div class="market-grid" id="market-grid"></div>
+    </section>
+
+    <section class="view-section" id="view-cards">
+      <div class="cards-header">
+        <div>
+          <h2>your cards</h2>
+          <span class="sub-hint">click any unlocked card to sell</span>
+        </div>
+        <span id="collection-count">0 / 25 unlocked</span>
+      </div>
+      <div id="cards-container"></div>
+    </section>
+
+    <section class="view-section" id="view-play">
+      <div class="play-box">
+        <div class="play-top">
+          <span class="streak-badge" id="streak-display">streak: 0</span>
+          <span class="reward-badge">+15 tokens / answer</span>
+        </div>
+        <div class="question-card" id="question-box">
+          <p class="question-prompt" id="question-prompt">which color is this card?</p>
+          <div class="color-swatch" id="question-swatch"></div>
+          <h2 class="question-text" id="question-text">12 + 8 = ?</h2>
+        </div>
+        <div class="answers-grid" id="answers-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="daily-banner" id="daily-banner" onclick="claimDaily()">
+    you have daily rewards! :D
+  </div>
+
+  <!-- Pack Quantity Select Modal -->
+  <div class="modal-overlay" id="buy-modal" onclick="closeBuyModal()">
+    <div class="sell-box" onclick="event.stopPropagation()">
+      <div class="buy-pack-preview" id="buy-pack-preview">
+        <div class="pack-accent" id="buy-pack-accent"></div>
+        <span id="buy-pack-cost">25 tokens</span>
+      </div>
+      <h3 id="buy-pack-title">crayon pack</h3>
+      <p id="buy-pack-sub">how many packs do you want to open?</p>
+      <div class="buy-options" id="buy-options"></div>
+      <button class="modal-btn cancel-btn" onclick="closeBuyModal()" style="margin-top: 4px;">cancel</button>
+    </div>
+  </div>
+
+  <!-- Pack Opening Reveal Modal -->
+  <div class="modal-overlay" id="reveal-modal" onclick="closeModal()">
+    <div class="revealed-cards-row" id="revealed-cards-row" onclick="event.stopPropagation()"></div>
+    <button class="modal-btn" onclick="closeModal()">cool!</button>
+  </div>
+
+  <!-- Sell Card Modal -->
+  <div class="modal-overlay" id="sell-modal" onclick="closeSellModal()">
+    <div class="sell-box" onclick="event.stopPropagation()">
+      <div class="sell-preview" id="sell-preview"></div>
+      <h3 id="sell-title">card name</h3>
+      <p id="sell-info">owned: x1 | sell value: 5 tokens</p>
+      <div class="sell-actions">
+        <button class="modal-btn" id="sell-one-btn" onclick="sellCard(1)">sell 1</button>
+        <button class="modal-btn dupe-btn" id="sell-dupes-btn" onclick="sellDupes()">sell dupes</button>
+        <button class="modal-btn cancel-btn" onclick="closeSellModal()">close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="save.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
