@@ -1,6 +1,6 @@
 const ADMIN_PASS = "mysecret123";
 const JSONBIN_BIN_ID = "6b1f2eb275de94618d5858bd";
-const JSONBIN_KEY = "$2a$10$vA/lT0dzIrCJpD.soDTf0O4It4cHWvNU6YYnRepW6SQzJPFE2gYVW";
+const JSONBIN_KEY = "$2a$10$gbchxwXPsELOggj4utYhIuOOxhe6qFNheBiSCY0/Sg6vtCSgRBiEW";
 // Set this to "access" if you copied an X-Access-Key, or "master" if you copied X-Master-Key
 const JSONBIN_KEY_TYPE = "access";
 
