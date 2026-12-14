@@ -758,3 +758,112 @@ body {
   font-weight: 700;
   margin-top: 4px;
 }
+/* --- VARIANTS, EMOJI ICONS & DESCRIPTIONS --- */
+.card-icon {
+  font-size: 54px;
+  line-height: 1;
+}
+
+.revealed-card .card-icon {
+  font-size: 92px;
+}
+
+.revealed-cards-row.multi .revealed-card .card-icon {
+  font-size: 64px;
+}
+
+.sell-preview .card-icon {
+  font-size: 58px;
+}
+
+.card-desc {
+  font-size: 12px;
+  color: #555555;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+/* Variant Borders & Glows */
+.variant-golden {
+  border-color: #ffb703 !important;
+  box-shadow: 0 0 14px #ffd166, 5px 5px 0px #111111 !important;
+}
+
+.variant-holo {
+  border-color: #ff70a6 !important;
+  box-shadow: 0 0 16px #bdb2ff, 5px 5px 0px #111111 !important;
+}
+
+.variant-shadow {
+  border-color: #7209b7 !important;
+  box-shadow: 0 0 18px #3c096c, 5px 5px 0px #111111 !important;
+}
+
+.variant-tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1.5px solid #111111;
+  margin-bottom: 3px;
+  font-weight: 700;
+}
+
+.tag-golden { background: #ffe66d; color: #111111; }
+.tag-holo { background: #ffc6ff; color: #111111; }
+.tag-shadow { background: #3c096c; color: #ffffff; }
+/* --- SVG ICONS & VARIANT SELECTOR POPUP --- */
+.card-icon svg {
+  width: 64px;
+  height: 64px;
+}
+
+.revealed-card .card-icon svg {
+  width: 105px;
+  height: 105px;
+}
+
+.revealed-cards-row.multi .revealed-card .card-icon svg {
+  width: 72px;
+  height: 72px;
+}
+
+.sell-preview .card-icon svg {
+  width: 72px;
+  height: 72px;
+}
+
+.variant-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+
+.variant-choice-card {
+  width: 155px;
+  height: 215px;
+  border-radius: 14px;
+  border: 3px solid #111111;
+  box-shadow: 5px 5px 0px #111111;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.variant-choice-card:hover {
+  transform: translateY(-5px) scale(1.03);
+  box-shadow: 7px 9px 0px #111111;
+}
+
+.variant-choice-card .card-icon svg {
+  width: 62px;
+  height: 62px;
+}
+

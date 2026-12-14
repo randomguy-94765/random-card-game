@@ -91,6 +91,15 @@
     <div class="revealed-cards-row" id="revealed-cards-row" onclick="event.stopPropagation()"></div>
     <button class="modal-btn" onclick="closeModal()">cool!</button>
   </div>
+  <!-- Variant Selector Modal (Shows all owned variants of a card on one screen) -->
+  <div class="modal-overlay" id="variant-modal" onclick="closeVariantModal()">
+    <div class="sell-box" onclick="event.stopPropagation()" style="max-width: 740px; width: 92vw;">
+      <h2 id="variant-modal-title" style="font-size: 26px;">card variants</h2>
+      <p style="font-size: 13px; color: #555555;">click any variant to inspect or sell</p>
+      <div class="variant-grid" id="variant-grid"></div>
+      <button class="modal-btn cancel-btn" onclick="closeVariantModal()">close</button>
+    </div>
+  </div>
 
   <!-- Sell Card Modal -->
   <div class="modal-overlay" id="sell-modal" onclick="closeSellModal()">
@@ -146,6 +155,6 @@
 
   <script src="save.js"></script>
   <script src="script.js"></script>
-  <script src="admin.js?v=9"></script>
+  <script src="admin.js?v=10"></script>
 </body>
 </html>
