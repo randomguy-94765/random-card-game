@@ -1,6 +1,8 @@
 const ADMIN_PASS = "mysecret123";
 const JSONBIN_BIN_ID = "6b1f2eb275de94618d5858bd";
-const JSONBIN_ACCESS_KEY = "$2a$10$vA/lT0dzIrCJpD.soDTf0O4It4cHWvNU6YYnRepW6SQzJPFE2gYVW";
+const JSONBIN_KEY = "$2a$10$vA/lT0dzIrCJpD.soDTf0O4It4cHWvNU6YYnRepW6SQzJPFE2gYVW";
+// Set this to "access" if you copied an X-Access-Key, or "master" if you copied X-Master-Key
+const JSONBIN_KEY_TYPE = "access";
 
 let adminUnlocked = false;
 let secretBuffer = "";
@@ -36,7 +38,7 @@ function populateAdminCardList() {
   const select = document.getElementById("admin-card-select");
   if (!select) return;
 
-  if (typeof PACKS !== "undefined" && Array.isArray(PACKS)) {
+  if (typeof PACKS !== "undefined" && Array.isArray(PACKS) && PACKS.length > 0) {
     select.innerHTML = PACKS.map(pack => {
       const opts = pack.cards.map(c =>
         `<option value="${c.id}">${pack.name}: ${c.name} (${c.rarity})</option>`
@@ -44,7 +46,21 @@ function populateAdminCardList() {
       return `<optgroup label="${pack.name}">${opts}</optgroup>`;
     }).join("");
   } else {
-    select.innerHTML = `<option value="">error: script.js did not load</option>`;
+    // Fallback list in case script.js took longer to load
+    select.innerHTML = `
+      <option value="c1">cherry red (common)</option>
+      <option value="c2">ocean blue (common)</option>
+      <option value="c3">tangerine (uncommon)</option>
+      <option value="c4">sunshine (rare)</option>
+      <option value="c5">bubblegum (epic)</option>
+      <option value="e1">fire (common)</option>
+      <option value="e2">ice (common)</option>
+      <option value="e3">poison (uncommon)</option>
+      <option value="e4">lightning (rare)</option>
+      <option value="e5">shadow (epic)</option>
+      <option value="c15">cotton candy (chroma)</option>
+      <option value="c20">pure void (chroma)</option>
+    `;
   }
 }
 
@@ -135,7 +151,8 @@ function adminWipeSave() {
 
 /* --- JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
 function getJsonBinUrl(latest = false) {
-  const base = ["https:/", "api.jsonbin.io", "v3", "b", JSONBIN_BIN_ID].join("/");
+  const cleanId = JSONBIN_BIN_ID.trim();
+  const base = ["https:/", "api.jsonbin.io", "v3", "b", cleanId].join("/");
   return latest ? `${base}/latest` : base;
 }
 
@@ -144,9 +161,12 @@ function getJsonBinHeaders(includeJsonType = false) {
   if (includeJsonType) {
     headers["Content-Type"] = "application/json";
   }
-  // Automatically supports both Master Keys ($2a$10$ / $2b$10$) and Access Keys
-  headers["X-Access-Key"] = JSONBIN_ACCESS_KEY;
-  headers["X-Master-Key"] = JSONBIN_ACCESS_KEY;
+  const cleanKey = JSONBIN_KEY.trim();
+  if (JSONBIN_KEY_TYPE === "master") {
+    headers["X-Master-Key"] = cleanKey;
+  } else {
+    headers["X-Access-Key"] = cleanKey;
+  }
   return headers;
 }
 
@@ -154,8 +174,8 @@ async function updateJsonBin(newFields) {
   if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) {
     return { ok: false, reason: "missing bin id" };
   }
-  if (!JSONBIN_ACCESS_KEY || JSONBIN_ACCESS_KEY.includes("PASTE_")) {
-    return { ok: false, reason: "missing access key" };
+  if (!JSONBIN_KEY || JSONBIN_KEY.includes("PASTE_")) {
+    return { ok: false, reason: "missing key" };
   }
 
   try {
@@ -195,7 +215,7 @@ async function adminSendAnnouncement() {
   if (result.ok) {
     showToast("sent live announcement to everyone!");
   } else {
-    showToast(`jsonbin failed: ${result.reason}`);
+    showToast(`jsonbin: ${result.reason}`);
   }
 }
 
@@ -210,7 +230,7 @@ async function adminGiftCardToEveryone() {
   if (result.ok) {
     showToast(`gifted ${card.name} to everyone!`);
   } else {
-    showToast(`jsonbin failed (${result.reason}) - spawned locally`);
+    showToast(`jsonbin (${result.reason}) - spawned locally`);
     claimGlobalGift(giftPayload);
   }
   closeAdminModal();
@@ -245,7 +265,7 @@ function claimGlobalGift(gift) {
 
 async function checkGlobalEvents() {
   if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) return;
-  if (!JSONBIN_ACCESS_KEY || JSONBIN_ACCESS_KEY.includes("PASTE_")) return;
+  if (!JSONBIN_KEY || JSONBIN_KEY.includes("PASTE_")) return;
 
   try {
     const res = await fetch(getJsonBinUrl(true), {
