@@ -35,7 +35,7 @@ function openUsernameModal(first = false) {
   if (!m) {
     m = document.createElement("div");
     m.id = "username-modal"; m.className = "modal-overlay";
-    m.innerHTML = `<div class="sell-box" style="max-width:360px"><div id="u-title" style="font-size:24px;font-weight:700"></div><div style="font-size:13px;color:#555">3-16 letters, numbers, or _</div><input id="u-in" type="text" maxlength="16" placeholder="username..." style="width:100%;padding:10px;font-size:20px;font-weight:700;text-align:center;border:3px solid #111;border-radius:10px;background:#fffdf7;box-shadow:3px 3px 0 #111;text-transform:lowercase"><div class="sell-actions" style="width:100%;justify-content:center"><button id="u-save" class="modal-btn" style="background:#b8f2e6">save</button><button id="u-cancel" class="modal-btn cancel-btn">cancel</button></div></div>`;
+    m.innerHTML = `<div class="sell-box" style="max-width:360px"><div id="u-title" style="font-size:24px;font-weight:700"></div><div style="font-size:13px;color:#555">3-16 letters, numbers, or _</div><input id="u-in" type="text" maxlength="16" placeholder="username..." style="width:100%;padding:10px;font-size:20px;font-weight:700;text-align:center;border:3px solid #111;border-radius:10px;background:#fffdf7;box-shadow:3px 3px 0 #111;text-transform:lowercase"><div class="sell-actions" style="width:100%;justify-content:center;flex-wrap:wrap"><button id="u-save" class="modal-btn" style="background:#b8f2e6">save</button><button id="u-del" class="modal-btn" style="background:#ffadad">delete user</button><button id="u-cancel" class="modal-btn cancel-btn">cancel</button></div></div>`;
     document.body.appendChild(m);
   }
   document.getElementById("u-title").textContent = first ? "pick a username" : "change username";
@@ -46,6 +46,7 @@ function openUsernameModal(first = false) {
     if (!/^[a-z0-9_]{3,16}$/.test(clean)) { showToast("3-16 letters/numbers only!"); return; }
     if (await saveUsername(clean)) m.classList.remove("open");
   };
+  document.getElementById("u-del").onclick = () => deleteMyAccount();
   document.getElementById("u-cancel").onclick = async () => {
     m.classList.remove("open");
     if (first && !playerUsername) await saveUsername("player" + Math.floor(1000 + Math.random() * 9000));
@@ -53,6 +54,18 @@ function openUsernameModal(first = false) {
   inp.onkeydown = (e) => { if (e.key === "Enter") document.getElementById("u-save").click(); };
   m.classList.add("open");
   setTimeout(() => inp.focus(), 50);
+}
+
+async function deleteMyAccount() {
+  if (!confirm("delete your user account, username, and generate a fresh player id?")) return;
+  showToast("deleting account...");
+  const data = await getSocialRecord();
+  const users = data.playerAccounts || {};
+  delete users[SOCIAL_PLAYER_ID];
+  await saveSocialRecord(Object.assign({}, data, { playerAccounts: users }));
+  localStorage.removeItem("card_game_username");
+  localStorage.removeItem("bazaar_player_id");
+  location.reload();
 }
 async function saveUsername(clean) {
   const data = await getSocialRecord();
