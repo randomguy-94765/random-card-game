@@ -133,7 +133,10 @@ body {
   100% { opacity: 1; transform: translateY(0); }
 }
 
-#view-market.active,
+#view-market.active {
+  padding-bottom: 40px;
+}
+
 #view-play.active {
   margin: auto 0;
 }
@@ -220,6 +223,7 @@ body {
   border: 2px solid #111111;
   font-weight: 700;
 }
+
 /* play mini-game section */
 .play-box {
   max-width: 560px;
@@ -373,7 +377,7 @@ body {
 }
 
 .card-slot {
-  height: 190px;
+  height: 195px;
   background-color: #555555;
   border-radius: 12px;
   position: relative;
@@ -429,10 +433,16 @@ body {
   font-weight: 700;
 }
 
-/* card icons */
+.card-desc {
+  font-size: 11px;
+  color: #555555;
+  margin-top: 4px;
+  font-style: italic;
+}
+/* hand-drawn svg card icons */
 .card-icon {
   position: absolute;
-  top: 42%;
+  top: 40%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
@@ -443,10 +453,26 @@ body {
   filter: drop-shadow(3px 3px 0px #111111);
 }
 
-.card-slot .card-icon svg { width: 64px; height: 64px; }
-.revealed-card .card-icon svg { width: 110px; height: 110px; }
-.revealed-cards-row.multi .revealed-card .card-icon svg { width: 76px; height: 76px; }
-.sell-preview .card-icon svg { width: 56px; height: 56px; }
+.card-icon svg {
+  width: 64px;
+  height: 64px;
+}
+
+.revealed-card .card-icon svg {
+  width: 105px;
+  height: 105px;
+}
+
+.revealed-cards-row.multi .revealed-card .card-icon svg {
+  width: 72px;
+  height: 72px;
+}
+
+.sell-preview .card-icon svg {
+  width: 72px;
+  height: 72px;
+}
+
 /* rare card diagonal shine (top-right -> bottom-left) */
 .rare-shine::before {
   content: "";
@@ -538,7 +564,7 @@ body {
 
 .revealed-card {
   width: 245px;
-  height: 330px;
+  height: 335px;
   border-radius: 16px;
   border: 4px solid #111111;
   position: relative;
@@ -553,7 +579,7 @@ body {
 
 .revealed-cards-row.multi .revealed-card {
   width: 175px;
-  height: 240px;
+  height: 245px;
   padding: 12px;
 }
 
@@ -564,9 +590,9 @@ body {
 }
 
 .revealed-card .card-info { padding: 12px; border-width: 3px; }
-.revealed-card .card-name { font-size: 22px; }
+.revealed-card .card-name { font-size: 21px; }
 .revealed-card .card-meta { font-size: 14px; margin-top: 4px; }
-.revealed-cards-row.multi .revealed-card .card-name { font-size: 16px; }
+.revealed-cards-row.multi .revealed-card .card-name { font-size: 15px; }
 .revealed-cards-row.multi .revealed-card .card-meta { font-size: 12px; }
 
 /* confetti pieces */
@@ -585,7 +611,7 @@ body {
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6); }
 }
 
-/* buy & sell modal boxes */
+/* buy, variant & sell modal boxes */
 .sell-box {
   background: #fffdf7;
   border: 4px solid #111111;
@@ -596,9 +622,10 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  max-width: 390px;
+  max-width: 400px;
   min-width: 310px;
   text-align: center;
+  perspective: 900px;
   animation: popBox 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
@@ -648,13 +675,20 @@ body {
 .buy-qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .sell-preview {
-  width: 110px;
-  height: 145px;
+  width: 135px;
+  height: 180px;
   border: 3px solid #111111;
-  border-radius: 12px;
-  box-shadow: 4px 4px 0px #111111;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0px #111111;
   position: relative;
   overflow: hidden;
+  transition: transform 0.1s ease-out;
+}
+
+#sell-title {
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 4px;
 }
 
 .sell-actions {
@@ -683,6 +717,101 @@ body {
 .dupe-btn:hover:not(:disabled) { background: #8ce9d6; }
 .cancel-btn { background: #eeeeee; }
 .cancel-btn:hover { background: #dddddd; }
+
+/* variant selector popup grid */
+.variant-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+
+.variant-choice-card {
+  width: 155px;
+  height: 215px;
+  border-radius: 14px;
+  border: 3px solid #111111;
+  box-shadow: 5px 5px 0px #111111;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.variant-choice-card:hover {
+  transform: translateY(-5px) scale(1.03);
+  box-shadow: 7px 9px 0px #111111;
+}
+
+.variant-choice-card .card-icon svg {
+  width: 62px;
+  height: 62px;
+}
+
+/* distinct card variant looks & tags */
+.variant-tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1.5px solid #111111;
+  margin-bottom: 3px;
+  font-weight: 700;
+}
+
+.variant-golden {
+  background: linear-gradient(135deg, #ffd166 0%, #ffb703 50%, #fb8500 100%) !important;
+  border-color: #fff3b0 !important;
+  box-shadow: 0 0 18px #ffd166, 5px 5px 0px #111111 !important;
+}
+.variant-golden .card-icon {
+  filter: drop-shadow(3px 3px 0px #111111) sepia(0.6) saturate(2.2) brightness(1.15);
+}
+
+.variant-holo {
+  background: linear-gradient(135deg, #ff70a6, #ffca3a, #8ac926, #4cc9f0, #9b5de5) !important;
+  background-size: 250% 250% !important;
+  animation: holoShift 3s ease infinite;
+  border-color: #ffffff !important;
+  box-shadow: 0 0 18px #bdb2ff, 5px 5px 0px #111111 !important;
+}
+.variant-holo .card-icon {
+  filter: drop-shadow(3px 3px 0px #111111) hue-rotate(45deg) contrast(1.15);
+}
+
+@keyframes holoShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.variant-emerald {
+  background: linear-gradient(135deg, #80ed99 0%, #38b000 60%, #004b23 100%) !important;
+  border-color: #ccff33 !important;
+  box-shadow: 0 0 18px #80ed99, 5px 5px 0px #111111 !important;
+}
+.variant-emerald .card-icon {
+  filter: drop-shadow(3px 3px 0px #111111) hue-rotate(95deg) saturate(1.6);
+}
+
+.variant-shadow {
+  background: radial-gradient(circle at top, #3c096c 0%, #10002b 75%, #000000 100%) !important;
+  border-color: #c77dff !important;
+  box-shadow: 0 0 22px #7209b7, 5px 5px 0px #111111 !important;
+}
+.variant-shadow .card-icon {
+  filter: drop-shadow(0 0 8px #c77dff) invert(0.9) hue-rotate(240deg);
+}
+
+.tag-golden { background: #ffe66d; color: #111111; }
+.tag-holo { background: #ffc6ff; color: #111111; }
+.tag-emerald { background: #80ed99; color: #111111; }
+.tag-shadow { background: #3c096c; color: #ffffff; }
 
 /* wobbly wave & rainbow text */
 .wave-letter {
@@ -723,147 +852,11 @@ body {
   box-shadow: 4px 4px 0px #111111;
   padding: 10px 18px;
   border-radius: 10px;
-  font-weight: 700;
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: all 0.2s ease;
-  pointer-events: none;
-  z-index: 100;
+font-weight: 700;
+opacity: 0;
+transform: translateY(-10px);
+transition: all 0.2s ease;
+pointer-events: none;
+z-index: 100;
 }
-
 .toast.show { opacity: 1; transform: translateY(0); }
-/* --- 3D TILT & BIG TITLE FOR SELL PREVIEW --- */
-.sell-box {
-  perspective: 900px;
-}
-
-.sell-preview {
-  width: 135px;
-  height: 180px;
-  border: 3px solid #111111;
-  border-radius: 14px;
-  box-shadow: 5px 5px 0px #111111;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.1s ease-out;
-}
-
-.sell-preview .card-icon svg {
-  width: 72px;
-  height: 72px;
-}
-
-#sell-title {
-  font-size: 28px;
-  font-weight: 700;
-  margin-top: 4px;
-}
-/* --- VARIANTS, EMOJI ICONS & DESCRIPTIONS --- */
-.card-icon {
-  font-size: 54px;
-  line-height: 1;
-}
-
-.revealed-card .card-icon {
-  font-size: 92px;
-}
-
-.revealed-cards-row.multi .revealed-card .card-icon {
-  font-size: 64px;
-}
-
-.sell-preview .card-icon {
-  font-size: 58px;
-}
-
-.card-desc {
-  font-size: 12px;
-  color: #555555;
-  margin-top: 4px;
-  font-style: italic;
-}
-
-/* Variant Borders & Glows */
-.variant-golden {
-  border-color: #ffb703 !important;
-  box-shadow: 0 0 14px #ffd166, 5px 5px 0px #111111 !important;
-}
-
-.variant-holo {
-  border-color: #ff70a6 !important;
-  box-shadow: 0 0 16px #bdb2ff, 5px 5px 0px #111111 !important;
-}
-
-.variant-shadow {
-  border-color: #7209b7 !important;
-  box-shadow: 0 0 18px #3c096c, 5px 5px 0px #111111 !important;
-}
-
-.variant-tag {
-  display: inline-block;
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  border: 1.5px solid #111111;
-  margin-bottom: 3px;
-  font-weight: 700;
-}
-
-.tag-golden { background: #ffe66d; color: #111111; }
-.tag-holo { background: #ffc6ff; color: #111111; }
-.tag-shadow { background: #3c096c; color: #ffffff; }
-/* --- SVG ICONS & VARIANT SELECTOR POPUP --- */
-.card-icon svg {
-  width: 64px;
-  height: 64px;
-}
-
-.revealed-card .card-icon svg {
-  width: 105px;
-  height: 105px;
-}
-
-.revealed-cards-row.multi .revealed-card .card-icon svg {
-  width: 72px;
-  height: 72px;
-}
-
-.sell-preview .card-icon svg {
-  width: 72px;
-  height: 72px;
-}
-
-.variant-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px;
-  margin: 10px 0;
-}
-
-.variant-choice-card {
-  width: 155px;
-  height: 215px;
-  border-radius: 14px;
-  border: 3px solid #111111;
-  box-shadow: 5px 5px 0px #111111;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 10px;
-  cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
-}
-
-.variant-choice-card:hover {
-  transform: translateY(-5px) scale(1.03);
-  box-shadow: 7px 9px 0px #111111;
-}
-
-.variant-choice-card .card-icon svg {
-  width: 62px;
-  height: 62px;
-}
-

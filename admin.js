@@ -5,8 +5,8 @@ const JSONBIN_KEY = "$2a$10$JNxhrh/H396ayuL0I.9fFOC3r8TkU8l.qWqX2YfVBa8KNzyR3/PG
 let adminUnlocked = false;
 let secretBuffer = "";
 let cachedBinData = { announcement: null, gift: null };
+let isFirstVisitEver = !localStorage.getItem("player_joined_at");
 
-// Record when this player first joined so old messages/gifts are ignored
 let playerJoinedAt = Number(localStorage.getItem("player_joined_at"));
 if (!playerJoinedAt) {
   playerJoinedAt = Date.now();
@@ -22,9 +22,7 @@ document.addEventListener("keydown", (e) => {
 
   if (e.key && e.key.length === 1 && document.activeElement.tagName !== "INPUT") {
     secretBuffer += e.key.toLowerCase();
-    if (secretBuffer.length > 10) {
-      secretBuffer = secretBuffer.slice(-10);
-    }
+    if (secretBuffer.length > 10) secretBuffer = secretBuffer.slice(-10);
     if (secretBuffer.endsWith("admin")) {
       secretBuffer = "";
       promptAdminLogin();
@@ -35,15 +33,12 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("load", () => {
   populateAdminCardList();
   checkGlobalEvents();
-  if (window.location.hash === "#admin") {
-    promptAdminLogin();
-  }
+  if (window.location.hash === "#admin") promptAdminLogin();
 });
 
 function populateAdminCardList() {
   const select = document.getElementById("admin-card-select");
   if (!select) return;
-
   if (typeof PACKS !== "undefined" && Array.isArray(PACKS) && PACKS.length > 0) {
     select.innerHTML = PACKS.map(pack => {
       const opts = pack.cards.map(c =>
@@ -55,10 +50,7 @@ function populateAdminCardList() {
 }
 
 function promptAdminLogin() {
-  if (adminUnlocked) {
-    openAdminModal();
-    return;
-  }
+  if (adminUnlocked) { openAdminModal(); return; }
   const input = prompt("enter admin passcode:");
   if (input === ADMIN_PASS) {
     adminUnlocked = true;
@@ -92,33 +84,46 @@ function adminAddTokens(amount) {
 
 function adminUnlockAllCards() {
   ALL_CARDS.forEach(card => {
-    ownedCounts[card.id] = (ownedCounts[card.id] || 0) + 1;
+    if (!variantInventory[card.id]) variantInventory[card.id] = {};
+    VARIANTS.forEach(v => {
+      variantInventory[card.id][v.id] = (variantInventory[card.id][v.id] || 0) + 1;
+      ownedCounts[card.id] = (ownedCounts[card.id] || 0) + 1;
+    });
   });
   renderCards();
   saveGame();
+  saveVariants();
   SFX.openRare();
   spawnConfetti();
-  showToast("admin: unlocked every card!");
+  showToast("admin: unlocked EVERY card & variant!");
 }
 
 function adminGiveSingleCard() {
   const select = document.getElementById("admin-card-select");
+  const varSelect = document.getElementById("admin-variant-select");
   if (!select) return;
   const card = ALL_CARDS.find(c => c.id === select.value);
   if (!card) return;
 
+  const variantId = varSelect ? varSelect.value : "normal";
+  const variantObj = getVariantObj(variantId);
+
   ownedCounts[card.id] = (ownedCounts[card.id] || 0) + 1;
+  if (!variantInventory[card.id]) variantInventory[card.id] = {};
+  variantInventory[card.id][variantId] = (variantInventory[card.id][variantId] || 0) + 1;
+
   renderCards();
   saveGame();
+  saveVariants();
   closeAdminModal();
 
-  if (card.rare) {
+  if (card.rare || variantId !== "normal") {
     SFX.openRare();
     spawnConfetti();
   } else {
     SFX.openCommon();
   }
-  openRevealModal(new Array(card));
+  openRevealModal([{ card: card, variant: variantObj }]);
 }
 
 function adminResetDaily() {
@@ -134,12 +139,13 @@ function adminResetDaily() {
 }
 
 function adminWipeSave() {
-  if (!confirm("wipe all your saved tokens and cards?")) return;
+  if (!confirm("wipe all your saved tokens, cards, and variants?")) return;
   localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem("card_variant_inv_v1");
   location.reload();
 }
 
-/* --- FAST JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
+/* --- JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
 function getJsonBinUrl() {
   const cleanId = JSONBIN_BIN_ID.trim();
   return ["https:/", "api.jsonbin.io", "v3", "b", cleanId].join("/");
@@ -147,52 +153,33 @@ function getJsonBinUrl() {
 
 async function readJsonBin() {
   const cleanKey = JSONBIN_KEY.trim();
-  let res = await fetch(getJsonBinUrl(), {
-    headers: { "X-Access-Key": cleanKey }
-  });
+  let res = await fetch(getJsonBinUrl(), { headers: { "X-Access-Key": cleanKey } });
   if (res.status === 401) {
-    res = await fetch(getJsonBinUrl(), {
-      headers: { "X-Master-Key": cleanKey }
-    });
+    res = await fetch(getJsonBinUrl(), { headers: { "X-Master-Key": cleanKey } });
   }
   return res;
 }
 
 async function updateJsonBin(newFields) {
-  if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) {
-    return { ok: false, reason: "missing bin id" };
-  }
-  if (!JSONBIN_KEY || JSONBIN_KEY.includes("PASTE_")) {
-    return { ok: false, reason: "missing key" };
-  }
+  if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) return { ok: false, reason: "missing bin id" };
+  if (!JSONBIN_KEY || JSONBIN_KEY.includes("PASTE_")) return { ok: false, reason: "missing key" };
 
   try {
     cachedBinData = Object.assign({}, cachedBinData, newFields);
     const cleanKey = JSONBIN_KEY.trim();
-
     let putRes = await fetch(getJsonBinUrl(), {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Access-Key": cleanKey
-      },
+      headers: { "Content-Type": "application/json", "X-Access-Key": cleanKey },
       body: JSON.stringify(cachedBinData)
     });
-
     if (putRes.status === 401) {
       putRes = await fetch(getJsonBinUrl(), {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Master-Key": cleanKey
-        },
+        headers: { "Content-Type": "application/json", "X-Master-Key": cleanKey },
         body: JSON.stringify(cachedBinData)
       });
     }
-
-    if (!putRes.ok) {
-      return { ok: false, reason: `write error ${putRes.status}` };
-    }
+    if (!putRes.ok) return { ok: false, reason: `write error ${putRes.status}` };
     return { ok: true };
   } catch (e) {
     return { ok: false, reason: "network error" };
@@ -210,22 +197,20 @@ async function adminSendAnnouncement() {
   showToast("posting announcement...");
 
   const result = await updateJsonBin({ announcement: announceObj });
-  if (result.ok) {
-    showToast("sent live announcement to everyone!");
-  } else {
-    showToast(`jsonbin: ${result.reason}`);
-  }
+  showToast(result.ok ? "sent live announcement to everyone!" : `jsonbin: ${result.reason}`);
 }
 
 async function adminGiftCardToEveryone() {
   const select = document.getElementById("admin-card-select");
+  const varSelect = document.getElementById("admin-variant-select");
   if (!select) return;
   const card = ALL_CARDS.find(c => c.id === select.value);
   if (!card) return;
 
-  const giftPayload = { giftId: Date.now(), cardId: card.id };
+  const variantId = varSelect ? varSelect.value : "normal";
+  const giftPayload = { giftId: Date.now(), cardId: card.id, variantId: variantId };
   closeAdminModal();
-  showToast(`sending ${card.name} to everyone...`);
+  showToast(`sending ${variantId} ${card.name} to everyone...`);
 
   const result = await updateJsonBin({ gift: giftPayload });
   if (result.ok) {
@@ -238,11 +223,8 @@ async function adminGiftCardToEveryone() {
 
 function displayAnnouncementBanner(announcementObj, isAdminSelf = false) {
   if (!announcementObj || !announcementObj.text) return;
+  if (!isAdminSelf && (isFirstVisitEver || announcementObj.id < playerJoinedAt)) return;
 
-  // Ignore announcements posted before this player first joined
-  if (!isAdminSelf && announcementObj.id < playerJoinedAt) return;
-
-  // Only show and play sound once per unique announcement ID
   const seenKey = "seen_announce_" + announcementObj.id;
   if (localStorage.getItem(seenKey)) return;
   localStorage.setItem(seenKey, "true");
@@ -256,30 +238,39 @@ function displayAnnouncementBanner(announcementObj, isAdminSelf = false) {
 
 function claimGlobalGift(gift, isAdminSelf = false) {
   if (!gift || !gift.giftId || !gift.cardId) return;
-
-  // Ignore gifts sent before this player first joined
-  if (!isAdminSelf && gift.giftId < playerJoinedAt) return;
-
   const claimedKey = "claimed_gift_" + gift.giftId;
+
+  // On a brand-new player's first load, mark any existing server gift as already skipped so they don't get old gifts
+  if (!isAdminSelf && (isFirstVisitEver || gift.giftId < playerJoinedAt)) {
+    localStorage.setItem(claimedKey, "skipped");
+    return;
+  }
+
   if (localStorage.getItem(claimedKey)) return;
 
   const card = ALL_CARDS.find(c => c.id === gift.cardId);
   if (!card) return;
 
+  const variantId = gift.variantId || "normal";
+  const variantObj = getVariantObj(variantId);
+
   localStorage.setItem(claimedKey, "true");
   ownedCounts[card.id] = (ownedCounts[card.id] || 0) + 1;
+  if (!variantInventory[card.id]) variantInventory[card.id] = {};
+  variantInventory[card.id][variantId] = (variantInventory[card.id][variantId] || 0) + 1;
+
   renderCards();
   saveGame();
+  saveVariants();
 
   if (typeof SFX !== "undefined") SFX.openRare();
   if (typeof spawnConfetti === "function") spawnConfetti();
-  showToast(`admin gifted everyone: ${card.name}!`);
-  openRevealModal(new Array(card));
+  showToast(`admin gifted everyone: ${variantId} ${card.name}!`);
+  openRevealModal([{ card: card, variant: variantObj }]);
 }
 
 async function checkGlobalEvents() {
   if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) return;
-
   try {
     const res = await readJsonBin();
     if (!res.ok) return;
@@ -294,6 +285,8 @@ async function checkGlobalEvents() {
     if (data.gift) {
       claimGlobalGift(data.gift, false);
     }
+    // After the initial page load finishes, allow any new incoming gifts/announcements
+    isFirstVisitEver = false;
   } catch (e) {
     console.log("global check error:", e);
   }
