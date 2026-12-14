@@ -1,11 +1,17 @@
 const ADMIN_PASS = "mysecret123";
-const JSONBIN_BIN_ID = "6b1f2eb275de94618d5858bd";
-const JSONBIN_KEY = "$2a$10$gbchxwXPsELOggj4utYhIuOOxhe6qFNheBiSCY0/Sg6vtCSgRBiEW";
-// Set this to "access" if you copied an X-Access-Key, or "master" if you copied X-Master-Key
-const JSONBIN_KEY_TYPE = "access";
+const JSONBIN_BIN_ID = "6b1f350475de94618d5860bf";
+const JSONBIN_KEY = "$2a$10$JNxhrh/H396ayuL0I.9fFOC3r8TkU8l.qWqX2YfVBa8KNzyR3/PGO";
 
 let adminUnlocked = false;
 let secretBuffer = "";
+let cachedBinData = { announcement: null, gift: null };
+
+// Record when this player first joined so old messages/gifts are ignored
+let playerJoinedAt = Number(localStorage.getItem("player_joined_at"));
+if (!playerJoinedAt) {
+  playerJoinedAt = Date.now();
+  localStorage.setItem("player_joined_at", String(playerJoinedAt));
+}
 
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
@@ -45,22 +51,6 @@ function populateAdminCardList() {
       ).join("");
       return `<optgroup label="${pack.name}">${opts}</optgroup>`;
     }).join("");
-  } else {
-    // Fallback list in case script.js took longer to load
-    select.innerHTML = `
-      <option value="c1">cherry red (common)</option>
-      <option value="c2">ocean blue (common)</option>
-      <option value="c3">tangerine (uncommon)</option>
-      <option value="c4">sunshine (rare)</option>
-      <option value="c5">bubblegum (epic)</option>
-      <option value="e1">fire (common)</option>
-      <option value="e2">ice (common)</option>
-      <option value="e3">poison (uncommon)</option>
-      <option value="e4">lightning (rare)</option>
-      <option value="e5">shadow (epic)</option>
-      <option value="c15">cotton candy (chroma)</option>
-      <option value="c20">pure void (chroma)</option>
-    `;
   }
 }
 
@@ -149,25 +139,23 @@ function adminWipeSave() {
   location.reload();
 }
 
-/* --- JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
-function getJsonBinUrl(latest = false) {
+/* --- FAST JSONBIN GLOBAL ANNOUNCEMENTS & GIFTS --- */
+function getJsonBinUrl() {
   const cleanId = JSONBIN_BIN_ID.trim();
-  const base = ["https:/", "api.jsonbin.io", "v3", "b", cleanId].join("/");
-  return latest ? `${base}/latest` : base;
+  return ["https:/", "api.jsonbin.io", "v3", "b", cleanId].join("/");
 }
 
-function getJsonBinHeaders(includeJsonType = false) {
-  const headers = {};
-  if (includeJsonType) {
-    headers["Content-Type"] = "application/json";
-  }
+async function readJsonBin() {
   const cleanKey = JSONBIN_KEY.trim();
-  if (JSONBIN_KEY_TYPE === "master") {
-    headers["X-Master-Key"] = cleanKey;
-  } else {
-    headers["X-Access-Key"] = cleanKey;
+  let res = await fetch(getJsonBinUrl(), {
+    headers: { "X-Access-Key": cleanKey }
+  });
+  if (res.status === 401) {
+    res = await fetch(getJsonBinUrl(), {
+      headers: { "X-Master-Key": cleanKey }
+    });
   }
-  return headers;
+  return res;
 }
 
 async function updateJsonBin(newFields) {
@@ -179,21 +167,29 @@ async function updateJsonBin(newFields) {
   }
 
   try {
-    const getRes = await fetch(getJsonBinUrl(true), {
-      headers: getJsonBinHeaders(false)
+    cachedBinData = Object.assign({}, cachedBinData, newFields);
+    const cleanKey = JSONBIN_KEY.trim();
+
+    let putRes = await fetch(getJsonBinUrl(), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Access-Key": cleanKey
+      },
+      body: JSON.stringify(cachedBinData)
     });
-    if (!getRes.ok) {
-      return { ok: false, reason: `read error ${getRes.status}` };
+
+    if (putRes.status === 401) {
+      putRes = await fetch(getJsonBinUrl(), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": cleanKey
+        },
+        body: JSON.stringify(cachedBinData)
+      });
     }
 
-    const current = (await getRes.json()).record || {};
-    const merged = Object.assign({}, current, newFields);
-
-    const putRes = await fetch(getJsonBinUrl(false), {
-      method: "PUT",
-      headers: getJsonBinHeaders(true),
-      body: JSON.stringify(merged)
-    });
     if (!putRes.ok) {
       return { ok: false, reason: `write error ${putRes.status}` };
     }
@@ -208,10 +204,12 @@ async function adminSendAnnouncement() {
   const text = input ? input.value.trim() : "";
   if (!text) return;
 
-  displayAnnouncementBanner(text);
+  const announceObj = { id: Date.now(), text: text };
+  displayAnnouncementBanner(announceObj, true);
   input.value = "";
+  showToast("posting announcement...");
 
-  const result = await updateJsonBin({ announcement: { id: Date.now(), text: text } });
+  const result = await updateJsonBin({ announcement: announceObj });
   if (result.ok) {
     showToast("sent live announcement to everyone!");
   } else {
@@ -226,26 +224,42 @@ async function adminGiftCardToEveryone() {
   if (!card) return;
 
   const giftPayload = { giftId: Date.now(), cardId: card.id };
+  closeAdminModal();
+  showToast(`sending ${card.name} to everyone...`);
+
   const result = await updateJsonBin({ gift: giftPayload });
   if (result.ok) {
-    showToast(`gifted ${card.name} to everyone!`);
+    claimGlobalGift(giftPayload, true);
   } else {
     showToast(`jsonbin (${result.reason}) - spawned locally`);
-    claimGlobalGift(giftPayload);
+    claimGlobalGift(giftPayload, true);
   }
-  closeAdminModal();
 }
 
-function displayAnnouncementBanner(text) {
+function displayAnnouncementBanner(announcementObj, isAdminSelf = false) {
+  if (!announcementObj || !announcementObj.text) return;
+
+  // Ignore announcements posted before this player first joined
+  if (!isAdminSelf && announcementObj.id < playerJoinedAt) return;
+
+  // Only show and play sound once per unique announcement ID
+  const seenKey = "seen_announce_" + announcementObj.id;
+  if (localStorage.getItem(seenKey)) return;
+  localStorage.setItem(seenKey, "true");
+
   const banner = document.getElementById("global-announcement");
-  if (!banner || !text) return;
-  banner.innerHTML = `${makeWaveText(text, true)} <span onclick="this.parentElement.style.display='none'" style="margin-left:12px; cursor:pointer; text-decoration:underline;">[x]</span>`;
+  if (!banner) return;
+  banner.innerHTML = `${makeWaveText(announcementObj.text, true)} <span onclick="this.parentElement.style.display='none'" style="margin-left:12px; cursor:pointer; text-decoration:underline;">[x]</span>`;
   banner.style.display = "block";
   if (typeof SFX !== "undefined") SFX.daily();
 }
 
-function claimGlobalGift(gift) {
+function claimGlobalGift(gift, isAdminSelf = false) {
   if (!gift || !gift.giftId || !gift.cardId) return;
+
+  // Ignore gifts sent before this player first joined
+  if (!isAdminSelf && gift.giftId < playerJoinedAt) return;
+
   const claimedKey = "claimed_gift_" + gift.giftId;
   if (localStorage.getItem(claimedKey)) return;
 
@@ -265,25 +279,24 @@ function claimGlobalGift(gift) {
 
 async function checkGlobalEvents() {
   if (!JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes("PASTE_")) return;
-  if (!JSONBIN_KEY || JSONBIN_KEY.includes("PASTE_")) return;
 
   try {
-    const res = await fetch(getJsonBinUrl(true), {
-      headers: getJsonBinHeaders(false)
-    });
+    const res = await readJsonBin();
     if (!res.ok) return;
     const data = (await res.json()).record;
     if (!data) return;
 
+    cachedBinData = data;
+
     if (data.announcement && data.announcement.text) {
-      displayAnnouncementBanner(data.announcement.text);
+      displayAnnouncementBanner(data.announcement, false);
     }
     if (data.gift) {
-      claimGlobalGift(data.gift);
+      claimGlobalGift(data.gift, false);
     }
   } catch (e) {
     console.log("global check error:", e);
   }
 }
 
-setInterval(checkGlobalEvents, 30000);
+setInterval(checkGlobalEvents, 5000);
