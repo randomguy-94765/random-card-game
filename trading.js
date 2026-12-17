@@ -39,7 +39,7 @@ window.addEventListener("load", () => {
     actions.insertBefore(b, actions.lastElementChild);
   }
   syncTradeOffers();
-  setInterval(syncTradeOffers, 5000);
+  setInterval(syncTradeOffers, 30000);
 });
 
 function switchToTrades() {

@@ -39,7 +39,7 @@ window.addEventListener("load", () => {
     actions.insertBefore(b, actions.lastElementChild);
   }
   syncBazaarData();
-  setInterval(syncBazaarData, 5000);
+  setInterval(syncBazaarData, 30000);
 });
 
 function switchToBazaar() {

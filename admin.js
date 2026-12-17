@@ -292,4 +292,63 @@ async function checkGlobalEvents() {
   }
 }
 
-setInterval(checkGlobalEvents, 5000);
+setInterval(checkGlobalEvents, 30000);
+window.addEventListener("load", () => {
+  const adminBox = document.querySelector("#admin-modal .sell-box");
+  if (adminBox && !document.getElementById("admin-users-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "admin-users-btn";
+    btn.className = "modal-btn";
+    btn.style.cssText = "background:#ffadad; font-size:14px; padding:8px 14px;";
+    btn.textContent = "manage / delete accounts";
+    btn.onclick = openAdminAccountsModal;
+    adminBox.appendChild(btn);
+  }
+});
+
+async function openAdminAccountsModal() {
+  showToast("loading accounts...");
+  const res = await readJsonBin();
+  if (!res.ok) return showToast("failed to load accounts!");
+  const data = (await res.json()).record || {};
+  cachedBinData = data;
+  const users = data.playerAccounts || {};
+
+  let m = document.getElementById("admin-users-modal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "admin-users-modal";
+    m.className = "modal-overlay";
+    m.style.zIndex = "70";
+    m.innerHTML = `<div class="sell-box" style="max-width:400px">
+      <div style="font-size:22px;font-weight:700">registered accounts</div>
+      <div id="admin-users-list" style="width:100%;max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+      <button class="modal-btn cancel-btn" onclick="document.getElementById('admin-users-modal').classList.remove('open')">close</button>
+    </div>`;
+    document.body.appendChild(m);
+  }
+
+  const entries = Object.entries(users);
+  const list = document.getElementById("admin-users-list");
+  list.innerHTML = entries.length ? entries.map(([id, u]) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:2px solid #111;border-radius:8px;background:#fff">
+      <span style="font-weight:700">@${u.username || id}</span>
+      <button class="modal-btn" style="background:#ffadad;padding:4px 10px;font-size:13px" onclick="adminDeleteUser('${id}', '${u.username || id}')">delete</button>
+    </div>`).join("") : "<div>no accounts found</div>";
+
+  m.classList.add("open");
+}
+
+async function adminDeleteUser(playerId, name) {
+  if (!confirm("delete @" + name + "?")) return;
+  const users = Object.assign({}, cachedBinData.playerAccounts || {});
+  delete users[playerId];
+  const res = await updateJsonBin({ playerAccounts: users });
+  if (res.ok) {
+    showToast("deleted @" + name + "!");
+    openAdminAccountsModal();
+  } else {
+    showToast("error deleting account!");
+  }
+}
+
